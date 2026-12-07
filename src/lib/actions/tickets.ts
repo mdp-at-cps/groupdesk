@@ -7,6 +7,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   agents,
+  attachments,
   events,
   messages,
   tags,
@@ -19,7 +20,8 @@ import {
   type TicketPriority,
   type TicketStatus,
 } from "@/db/schema";
-import { requireAgent } from "@/lib/auth";
+import { requireAdmin, requireAgent } from "@/lib/auth";
+import { deleteFiles } from "@/lib/storage";
 import { listTickets, type TicketFilters } from "@/lib/queries";
 import { photosFor } from "@/lib/people";
 import { emailHtml, sendReply } from "@/lib/gmail/send";
@@ -410,6 +412,39 @@ export async function markSpam(ticketId: string): Promise<ActionState> {
   });
   refresh(ticket.number);
   return { ok: `Closed as spam; ${email} is blocked` };
+}
+
+/* ---------------------------------------------------------------- delete */
+
+/**
+ * Permanently delete a ticket (admins only): its emails, notes, activity,
+ * tags, assignees, stars and surveys go with it, and so do its attachment
+ * files in R2. Signature images are shared by many replies, so they stay.
+ * Tickets that were merged into this one stay closed, no longer pointing
+ * here. The emails themselves remain in Gmail.
+ */
+export async function deleteTicket(ticketId: string): Promise<ActionState> {
+  await requireAdmin();
+  const ticket = await ticketOr404(ticketId);
+
+  const files = await db
+    .select({ key: attachments.blobUrl })
+    .from(attachments)
+    .innerJoin(messages, eq(messages.id, attachments.messageId))
+    .where(eq(messages.ticketId, ticketId));
+
+  await db.transaction(async (tx) => {
+    await tx.update(tickets).set({ mergedIntoId: null }).where(eq(tickets.mergedIntoId, ticketId));
+    await tx.delete(tickets).where(eq(tickets.id, ticketId));
+  });
+
+  const keys = files.map((f) => f.key).filter((k) => !k.startsWith("signatures/"));
+  after(() =>
+    deleteFiles(keys).catch((err) => console.error(`files of deleted ticket #${ticket.number}`, err)),
+  );
+
+  revalidatePath("/tickets", "layout");
+  return { ok: `Deleted #${ticket.number}` };
 }
 
 /* ------------------------------------------------------------------ star */

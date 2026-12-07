@@ -307,7 +307,9 @@ and may cut those jobs short.
   select them in the list and choose **Merge** (`⇧M`) in the bulk bar, then
   pick the ticket to keep. **Mark as spam** closes it
   and blocks the sender (new mail from them arrives closed); unblock at
-  `/admin/spam`.
+  `/admin/spam`. **Delete ticket** (admins only) permanently removes the
+  ticket with its emails, notes, activity and attachment files; the emails
+  stay in Gmail, so a backfill that covers them would import them again.
 - **Signatures**: each agent writes their own HTML signature under
   Settings (avatar menu), with a live preview; admins can also set one from
   the Agents page. Replies end with it; with none set, they end with

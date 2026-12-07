@@ -41,3 +41,11 @@ export async function getFile(key: string): Promise<ReadableStream | null> {
   const obj = await b.get(key);
   return obj?.body ?? null;
 }
+
+/** Removes stored files; keys that don't exist are ignored. */
+export async function deleteFiles(keys: string[]) {
+  const b = bucket();
+  if (!b || !keys.length) return;
+  // R2 deletes up to 1,000 keys per call.
+  for (let i = 0; i < keys.length; i += 1000) await b.delete(keys.slice(i, i + 1000));
+}

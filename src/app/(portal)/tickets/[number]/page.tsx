@@ -189,7 +189,7 @@ export default async function TicketPage({
             <div className="ml-auto flex min-w-0 items-center gap-2">
               <PresenceBar />
               <StarButton />
-              <TicketMenu ticketId={ticket.id} number={ticket.number} />
+              <TicketMenu ticketId={ticket.id} number={ticket.number} isAdmin={agent.role === "admin"} />
             </div>
           </header>
 

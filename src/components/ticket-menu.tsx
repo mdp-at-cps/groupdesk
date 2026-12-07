@@ -3,15 +3,15 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
-import { ArrowLeft, Ban, Merge, MoreHorizontal, ThumbsUp } from "lucide-react";
-import { findMergeTargets, markSpam, mergeTicket, sendSurveyNow } from "@/lib/actions/tickets";
+import { ArrowLeft, Ban, Merge, MoreHorizontal, ThumbsUp, Trash2 } from "lucide-react";
+import { deleteTicket, findMergeTargets, markSpam, mergeTicket, sendSurveyNow } from "@/lib/actions/tickets";
 import { StatusIcon } from "@/components/ui/ticket-icons";
 import { Input } from "@/components/ui/input";
 
 type Target = { number: number; subject: string; status: string; requester: string };
 
-/** "⋯" on a ticket: send the survey, merge it into another ticket, or close it as spam. */
-export function TicketMenu({ ticketId, number }: { ticketId: string; number: number }) {
+/** "⋯" on a ticket: send the survey, merge it, close it as spam, or (admins) delete it. */
+export function TicketMenu({ ticketId, number, isAdmin }: { ticketId: string; number: number; isAdmin: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"menu" | "merge">("menu");
@@ -110,6 +110,29 @@ export function TicketMenu({ ticketId, number }: { ticketId: string; number: num
               >
                 <Ban className="size-4" /> Mark as spam &amp; block sender
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        `Permanently delete ticket #${number}? Its emails, notes, activity and attachments are removed from the help desk and can't be recovered. The emails stay in Gmail.`,
+                      )
+                    )
+                      return;
+                    start(async () => {
+                      const r = await deleteTicket(ticketId);
+                      if (r.error) return setError(r.error);
+                      setOpen(false);
+                      router.push("/tickets");
+                    });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[var(--destructive)] hover:bg-[var(--accent)]"
+                >
+                  <Trash2 className="size-4" /> Delete ticket
+                </button>
+              )}
               {notice && <p className="px-2 py-1.5 text-xs text-[var(--muted-foreground)]">{notice}</p>}
               {error && <p className="px-2 py-1.5 text-xs text-[var(--destructive)]">{error}</p>}
             </>
