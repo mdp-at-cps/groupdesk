@@ -80,29 +80,35 @@ export function TaskRow({
   task,
   showProject = false,
   selected = false,
+  indent = false,
 }: {
   task: Row;
   showProject?: boolean;
   selected?: boolean;
+  /** Listed under its parent task: indented to the parent's title, without "Subtask of". */
+  indent?: boolean;
 }) {
   const href = useTaskHref();
   const done = !!task.completedAt;
+  const parentTitle = indent ? null : task.parentTitle;
   return (
     <Link
       href={href(task.id)}
       scroll={false}
       className={cn(
         "group flex items-center gap-3 border-b border-[var(--border)] px-4 py-2 text-sm hover:bg-[var(--accent)]/60 sm:px-6",
+        // Lines the subtask's box up with its parent's title (18px box + 12px gap).
+        indent && "pl-[46px] sm:pl-[54px]",
         selected && "bg-[var(--accent)]",
       )}
     >
-      <DoneBox id={task.id} done={done} />
+      <DoneBox id={task.id} done={done} size={indent ? "sm" : "md"} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className={cn("truncate", done && "text-[var(--muted-foreground)] line-through")}>{task.title}</span>
-        {(task.parentTitle || (showProject && task.projectTitle)) && (
+        {(parentTitle || (showProject && task.projectTitle)) && (
           <span className="truncate text-xs text-[var(--muted-foreground)]">
-            {task.parentTitle ? `Subtask of ${task.parentTitle}` : null}
-            {task.parentTitle && showProject && task.projectTitle ? " · " : null}
+            {parentTitle ? `Subtask of ${parentTitle}` : null}
+            {parentTitle && showProject && task.projectTitle ? " · " : null}
             {showProject && task.projectTitle}
           </span>
         )}
