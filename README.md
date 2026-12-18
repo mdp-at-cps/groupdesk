@@ -246,7 +246,7 @@ go to R2 and the scheduled jobs run as Cron Triggers.
 
    ```bash
    pnpm wrangler secret put DATABASE_URL
-   pnpm wrangler secret put APP_URL        # e.g. https://groupdesk.<you>.workers.dev
+   pnpm wrangler secret put APP_URL        # the public URL, e.g. https://batcave.college-prep.org
    # ...GOOGLE_*, GMAIL_*, GROUP_EMAIL, TOKEN_ENC_KEY, CRON_SECRET, OIDC_*, SESSION_SECRET, alerts
    ```
 
@@ -275,6 +275,25 @@ go to R2 and the scheduled jobs run as Cron Triggers.
 people sync) are CPU-bound in bursts, so on the Workers Paid plan uncomment
 `limits.cpu_ms` in `wrangler.jsonc`. The free plan caps CPU time per request
 and may cut those jobs short.
+
+### Custom domain
+
+Production is served at `https://batcave.college-prep.org`. That domain's DNS
+is at GoDaddy, not Cloudflare, so it reaches the Worker through **Cloudflare
+for SaaS** on a second domain that is on Cloudflare (`cpscampus.org`):
+
+- **cpscampus.org (Cloudflare):** a proxied `AAAA origin → 100::` record,
+  set as the fallback origin under **SSL/TLS → Custom Hostnames**, with
+  `batcave.college-prep.org` added there as a custom hostname.
+- **college-prep.org (GoDaddy):** `CNAME batcave → origin.cpscampus.org`,
+  plus the TXT record Cloudflare shows for the custom hostname.
+- **wrangler.jsonc:** a route for `batcave.college-prep.org/*` on the
+  `cpscampus.org` zone. `workers_dev` stays on so links in emails sent before
+  the move keep working.
+- **APP_URL** is `https://batcave.college-prep.org`. The Google OAuth client
+  lists `/api/auth/callback` and `/api/admin/gmail/callback` on that domain
+  as redirect URIs, and the Pub/Sub push subscription posts to
+  `/api/gmail/push` on it, with the same URL as its audience.
 
 ## Replies, photos and search
 

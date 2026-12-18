@@ -28,6 +28,16 @@
       "0 0 * * SAT"   // digest-winter: 4pm Friday Pacific during standard time
     ]
   },
+  // batcave.college-prep.org's DNS is at GoDaddy, so it reaches this Worker
+  // through Cloudflare for SaaS: a CNAME to origin.cpscampus.org, with the
+  // custom hostname added on the cpscampus.org zone. The route below sends that
+  // hostname's requests here.
+  "routes": [
+    { "pattern": "batcave.college-prep.org/*", "zone_name": "cpscampus.org" }
+  ],
+  // Keep the workers.dev address: emails already sent link to it. (Setting
+  // routes would otherwise turn it off.)
+  "workers_dev": true,
   "observability": { "enabled": true }
   // On the Workers Paid plan, raise the CPU limit for the long admin jobs
   // (bulk Gmail backfill, people sync), which Vercel ran with maxDuration = 300:
