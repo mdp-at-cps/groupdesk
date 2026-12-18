@@ -594,3 +594,13 @@ export const taskFilters = pgTable(
 export type Project = typeof projects.$inferSelect;
 export type ProjectSection = typeof projectSections.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
+
+/* ----------------------------------------------------------- app settings */
+
+/** Team-wide settings changed from Admin → Settings, one row per key. */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedBy: uuid("updated_by").references(() => agents.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

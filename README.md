@@ -319,8 +319,9 @@ for SaaS** on a second domain that is on Cloudflare (`cpscampus.org`):
   replies on their ticket, or when they're @mentioned in a note. Each agent
   can switch them off from the avatar menu. Subjects carry `[<app name> notice]`;
   replies to them are ignored.
-- **Satisfaction survey.** Solving a ticket emails the requester a 👍/👎 link
-  (`CSAT_DISABLED=1` turns it off); it can also be sent from the ticket's ⋯ menu.
+- **Satisfaction survey.** Solving a ticket emails the requester a 👍/👎 link.
+  Admins turn this on or off under **Admin → Settings** (`CSAT_DISABLED=1`
+  turns it off regardless); it can always be sent from the ticket's ⋯ menu.
 - **Merge** (ticket ⋯ menu) moves one ticket's emails, notes, tags and
   assignees into another; the old number redirects. To merge several at once,
   select them in the list and choose **Merge** (`⇧M`) in the bulk bar, then

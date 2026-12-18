@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useEffect, useState } from "react";
+import { useActionState, useRef, useEffect, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/actions/tickets";
 import { Button } from "@/components/ui/button";
@@ -488,5 +488,62 @@ export function BackfillForm({
       {progress && <p className="text-xs text-[var(--muted-foreground)]">{progress}</p>}
       {error && <p className="text-xs text-[var(--destructive)]">{error}</p>}
     </form>
+  );
+}
+
+/* -------------------------------------------------------------- settings */
+
+/**
+ * An on/off switch that saves as soon as it's flipped. It calls the action
+ * directly rather than through a <form action>: React resets a form's fields
+ * after its action, which would flip the switch back on screen.
+ */
+export function SettingSwitch({
+  action,
+  name = "enabled",
+  defaultChecked,
+  disabled = false,
+  label,
+}: {
+  action: Action;
+  name?: string;
+  defaultChecked: boolean;
+  disabled?: boolean;
+  label: string;
+}) {
+  const [on, setOn] = useState(defaultChecked);
+  const [state, setState] = useState<ActionState>({});
+  const [pending, start] = useTransition();
+
+  function change(next: boolean) {
+    setOn(next);
+    start(async () => {
+      const form = new FormData();
+      if (next) form.set(name, "on");
+      const r = await action({}, form);
+      setState(r);
+      if (r.error) setOn(!next);
+    });
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <label className="inline-flex cursor-pointer items-center gap-3 text-sm has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          disabled={disabled || pending}
+          onChange={(e) => change(e.target.checked)}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden
+          className="relative h-5 w-9 shrink-0 rounded-full bg-[var(--muted-foreground)]/40 transition-colors peer-checked:bg-[var(--primary)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--ring)] after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"
+        />
+        {label}
+      </label>
+      {pending ? <span className="text-xs text-[var(--muted-foreground)]">Saving…</span> : <Status state={state} />}
+    </div>
   );
 }

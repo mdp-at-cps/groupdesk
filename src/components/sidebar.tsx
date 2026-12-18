@@ -19,6 +19,7 @@ import {
   Bookmark,
   X,
   Ban,
+  Settings2,
 } from "lucide-react";
 import { deleteView } from "@/lib/actions/views";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ const ADMIN = [
   { href: "/admin/people", label: "People", icon: Contact },
   { href: "/admin/spam", label: "Spam", icon: Ban },
   { href: "/admin/gmail", label: "Gmail", icon: Mail },
+  { href: "/admin/settings", label: "Settings", icon: Settings2 },
 ] as const;
 
 export function Sidebar({
