@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { notifyCsat } from "@/lib/notify";
 import { env } from "@/lib/env";
+import { autoSurveysOn } from "@/lib/settings";
 import { sendTicketNotice } from "@/lib/gmail/send";
 import { firstNameOf } from "@/lib/template-vars";
 import { TEAM_NAME } from "@/lib/utils";
@@ -50,7 +51,9 @@ export async function sendCsatSurveys(
   const force = !!options.force;
   let sent = 0;
   let failed: string | null = null;
-  if (!ticketIds.length || (process.env.CSAT_DISABLED === "1" && !force)) return { sent, failed };
+  // Turned off under Admin → Settings (or by CSAT_DISABLED): only the ⋯ menu's
+  // "Send survey" still sends.
+  if (!ticketIds.length || (!force && !(await autoSurveysOn()))) return { sent, failed };
 
   const since = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000);
   const recent = new Date(Date.now() - RESEND_AFTER_HOURS * 3_600_000);

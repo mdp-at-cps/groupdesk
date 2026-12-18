@@ -12,6 +12,7 @@ import { startWatch } from "@/lib/gmail/sync";
 import { backfillBatch, backfillQuery, type BackfillBatch } from "@/lib/gmail/backfill";
 import type { ActionState } from "./tickets";
 import { recacheEveryone } from "@/lib/people";
+import { setAutoSurveys } from "@/lib/settings";
 
 export type { ActionState };
 
@@ -309,4 +310,17 @@ export async function unblockSender(
   await db.delete(blockedSenders).where(eq(blockedSenders.email, email));
   revalidatePath("/admin/spam");
   return { ok: `Unblocked ${email}` };
+}
+
+/* -------------------------------------------------------------- settings */
+
+export async function saveSurveySetting(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const { agent } = await requireAdmin();
+  const enabled = form.get("enabled") === "on";
+  await setAutoSurveys(enabled, agent.id);
+  revalidatePath("/admin/settings");
+  return { ok: enabled ? "Surveys will be sent when tickets are solved" : "Automatic surveys are off" };
 }
