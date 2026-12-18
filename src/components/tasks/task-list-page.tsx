@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAgent } from "@/lib/auth";
@@ -65,17 +66,28 @@ export async function TaskListPage({
     taskSidebar(agent.id),
   ]);
 
+  // A subtask whose parent is also listed goes indented under the parent (in
+  // the parent's due-date group); one whose parent isn't listed stands alone.
+  const listed = new Set(rows.map((r) => r.id));
+  const children = new Map<string, typeof rows>();
+  for (const r of rows) {
+    if (r.parentId && listed.has(r.parentId)) children.set(r.parentId, [...(children.get(r.parentId) ?? []), r]);
+  }
+  const top = rows.filter((r) => !(r.parentId && listed.has(r.parentId)));
+
   const today = todayISO();
   const due = (r: (typeof rows)[number]) => (r.dueDate ? daysUntil(r.dueDate, today) : null);
   const groups = completed
-    ? [{ key: "done", title: "Recently completed", rows }]
+    ? [{ key: "done", title: "Recently completed", rows: top }]
     : [
-        { key: "overdue", title: "Overdue", rows: rows.filter((r) => (due(r) ?? 0) < 0) },
-        { key: "today", title: "Today", rows: rows.filter((r) => due(r) === 0) },
-        { key: "week", title: "Next 7 days", rows: rows.filter((r) => (due(r) ?? 0) > 0 && (due(r) ?? 0) <= 7) },
-        { key: "later", title: "Later", rows: rows.filter((r) => (due(r) ?? 0) > 7) },
-        { key: "none", title: "No due date", rows: rows.filter((r) => due(r) === null) },
+        { key: "overdue", title: "Overdue", rows: top.filter((r) => (due(r) ?? 0) < 0) },
+        { key: "today", title: "Today", rows: top.filter((r) => due(r) === 0) },
+        { key: "week", title: "Next 7 days", rows: top.filter((r) => (due(r) ?? 0) > 0 && (due(r) ?? 0) <= 7) },
+        { key: "later", title: "Later", rows: top.filter((r) => (due(r) ?? 0) > 7) },
+        { key: "none", title: "No due date", rows: top.filter((r) => due(r) === null) },
       ];
+  const count = (g: (typeof groups)[number]) =>
+    g.rows.reduce((n, r) => n + 1 + (children.get(r.id)?.length ?? 0), 0);
 
   // Tabs keep the filter bar's changes.
   const tabHref = (show: boolean) => {
@@ -130,6 +142,14 @@ export async function TaskListPage({
           className="border-b border-[var(--border)] py-2"
         />
       )}
+      {/* All Tasks: a new task takes the filter bar's assignee and project, so it shows up here. */}
+      {!completed && "preset" in view && view.preset === "all" && (
+        <QuickAdd
+          assigneeId={criteria.assignee === "me" ? agent.id : criteria.assignee !== "none" ? criteria.assignee : null}
+          projectId={criteria.project !== "none" ? criteria.project : null}
+          className="border-b border-[var(--border)] py-2"
+        />
+      )}
 
       {groups
         .filter((g) => g.rows.length)
@@ -141,10 +161,15 @@ export async function TaskListPage({
                 g.key === "overdue" ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]",
               )}
             >
-              {g.title} <span className="font-normal tabular-nums">· {g.rows.length}</span>
+              {g.title} <span className="font-normal tabular-nums">· {count(g)}</span>
             </h2>
             {g.rows.map((r) => (
-              <TaskRow key={r.id} task={r} showProject selected={r.id === task} />
+              <Fragment key={r.id}>
+                <TaskRow task={r} showProject selected={r.id === task} />
+                {children.get(r.id)?.map((s) => (
+                  <TaskRow key={s.id} task={s} indent selected={s.id === task} />
+                ))}
+              </Fragment>
             ))}
           </section>
         ))}

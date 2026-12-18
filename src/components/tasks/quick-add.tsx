@@ -53,7 +53,10 @@ export function QuickAdd({
           }
         }}
         placeholder={placeholder}
-        disabled={pending}
+        // Read-only rather than disabled while saving: a disabled field drops
+        // the cursor, and the next task should be typed straight away.
+        readOnly={pending}
+        aria-busy={pending}
         maxLength={300}
         className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--muted-foreground)]"
       />
